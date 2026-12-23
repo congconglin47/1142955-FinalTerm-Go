@@ -61,3 +61,29 @@ test('完整自我對弈的每手合法，能自行收官', () => {
   assert.equal(state.phase, 'score');
   assert.equal(state.passes, 2);
 });
+
+test('三種難度都會救棋、提子、遵守劫禁，不會在停手結算後繼續走棋', () => {
+  const corner = game('A9 B9');
+  const capture = game('C9 A9 A7 B9 G5 A8');
+  const ko = game('B9 C9 A8 B8 B7 C7 G3 D8 C8');
+  const end = Go.play(Go.play(ko,null).state,null).state;
+  for (const level of ['easy','normal','hard']) {
+    assert.equal(Go.coord(bot.choose(corner,level)), 'A8');
+    assert.equal(Go.coord(bot.choose(capture,level)), 'B8');
+    const answer = bot.choose(ko,level);
+    assert.notEqual(answer,null);
+    assert.notEqual(Go.coord(answer),'B8');
+    assert.ok(Go.play(ko,answer).ok);
+    assert.equal(bot.choose(end,level),null);
+  }
+});
+
+test('預設進階，三種搜尋深度能在同一局面做出不同選擇', () => {
+  const position = game('C7 G7 D3 E5 B7');
+  const before = structuredClone(position);
+  const choices = ['easy','normal','hard'].map(level=>bot.choose(position,level));
+  assert.equal(bot.choose(position),choices[1]);
+  assert.equal(new Set(choices).size,3);
+  assert.ok(choices.every(p=>p !== null && Go.play(position,p).ok));
+  assert.deepEqual(position,before);
+});

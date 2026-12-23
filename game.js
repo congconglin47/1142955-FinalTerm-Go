@@ -16,7 +16,6 @@
     flag: 'M5 22V4c6-4 9 4 15 0v10c-6 4-9-4-15 0',
     record: 'M6 3h13v15M19 18H6a2.5 2.5 0 0 1 0-5h13M19 18v3H6a2.5 2.5 0 0 1-2.5-2.5V5.5A2.5 2.5 0 0 1 6 3M8 8h7',
     reset: 'M3 10a9 9 0 1 1 2 8M3 4v6h6',
-    check: 'M3 13l6 6L21 5',
     x: 'M5 5l14 14M19 5 5 19',
     first: 'M19 5l-8 7 8 7M5 5v14',
     prev: 'M15 5l-8 7 8 7',
@@ -32,7 +31,16 @@
   // 保留每一手的盤面，悔棋或檢視棋譜不會改動其他時點的棋局。
   let frames = [Go.start()];
   let solo = false, reviewing = null, result = null, selected = null;
-  let dead = new Set();
+  const levels = {
+    easy: ['入門', '看下一手，練習圍地、提子和救棋。'],
+    normal: ['進階', '推演三手，預判反擊並追蹤叫吃。'],
+    hard: ['挑戰', '推演五手，擴大選點範圍，深入追算攻防。']
+  };
+  let level = 'normal';
+  try {
+    const saved = localStorage.getItem('go9.level');
+    if (Object.hasOwn(levels, saved)) level = saved;
+  } catch {}
   let botTimer, noticeTimer;
   const live = () => frames.at(-1);
   const current = () => reviewing === null ? live() : frames[reviewing];
@@ -98,17 +106,18 @@
   function draw(animate = false) {
     const state = current();
     const latest = state.moves.at(-1);
-    const counting = reviewing === null && state.phase === 'score';
-    const score = counting ? Go.score(state.board, [...dead]) : null;
+    const score = reviewing === null && result && !result.resign ? result : null;
     const inspection = Go.group(state.board, selected);
     cells.forEach((el, p) => {
       el.replaceChildren();
-      const color = state.board[p];
+      const removed = score && score.dead.includes(p);
+      const color = removed ? 0 : state.board[p];
       let label = Go.coord(p);
+      if (removed) label += ' 已移除' + colors[state.board[p]] + '死子';
       if (color) {
         label += ' ' + colors[color];
         const stone = element('piece ' + classes[color]);
-        if (latest?.point === p && !counting) {
+        if (latest?.point === p && !score) {
           stone.classList.add('last');
           if (animate && !reduced.matches) {
             stone.classList.add('falling');
@@ -117,15 +126,6 @@
         }
         if (inspection.stones.includes(p)) stone.classList.add('selected');
         el.append(stone);
-        if (counting && dead.has(p) && !result) {
-          stone.classList.add('dead');
-          el.append(element('cross'));
-          label += ' 已標死子';
-        }
-        if (counting && dead.has(p) && result) {
-          stone.remove();
-          label = Go.coord(p);
-        }
       } else if (canPlay()) {
         const attempt = Go.play(state,p);
         if (attempt.ok) el.append(element('preview piece ' + classes[state.turn]));
@@ -137,7 +137,7 @@
       if (inspection.liberties.includes(p)) {
         el.append(element('liberty' + (inspection.liberties.length === 1 ? ' atari' : '')));
       }
-      if (score && (!color || (result && dead.has(p))) && score.owner[p]) {
+      if (score && !color && score.owner[p]) {
         el.append(element('land' + (score.owner[p] === 1 ? ' dark' : '')));
         label += ' ' + colors[score.owner[p]] + '圍地';
       }
@@ -157,24 +157,26 @@
     const total = state.moves.length;
     const turn = ended ? result.winner : state.turn;
     $('turnStone').className = 'piece ' + classes[turn];
-    $('turnStone').hidden = inReview || (!!score && !ended);
+    $('turnStone').hidden = inReview;
     $('turnText').textContent = inReview ? '棋譜回放' : ended ? colors[turn] + '勝' :
-      score ? '標記死子' : thinking() ? '電腦思考中' : colors[turn] + '回合';
+      thinking() ? '電腦思考中' : colors[turn] + '回合';
     $('detail').textContent = inReview ? `${total} / ${live().moves.length} 手` :
       ended ? (result.resign ? '對手認輸' : '勝差 ' + result.margin + ' 點') :
-      score ? `已選 ${dead.size} 子` : `第 ${total + 1} 手`;
+      `第 ${total + 1} 手`;
     for (const c of [1,2]) {
       const player = $(classes[c]);
       player.classList.toggle('cpu', solo && c === 2);
       player.querySelector('h2').textContent = solo && c === 2 ? '白棋・電腦' : colors[c];
-      player.classList.toggle('active', !inReview && (ended || !score) && c === turn);
+      player.classList.toggle('active', !inReview && c === turn);
       player.querySelector('.stat').innerHTML = score ?
         `<span class="sum">面積${c === 2 ? ' + 貼' : ''}</span><b>${score.totals[c]}</b>` :
         `<i class="piece ${classes[3-c]}"></i>提子 <b>${state.captures[c]}</b>`;
     }
-    const bar = inReview ? 'replay' : ended ? 'finished' : score ? 'scoring' : 'controls';
+    const bar = inReview ? 'replay' : ended ? 'finished' : 'controls';
+    $('resume').hidden = !score;
     document.querySelectorAll('.bar').forEach(el => { el.hidden = el.id !== bar; });
-    $('mode').querySelector('span').textContent = solo ? '單人練習' : '雙人對弈';
+    $('mode').querySelector('span').textContent = solo ? '單人・' + levels[level][0] : '雙人對弈';
+    $('mode').title = solo ? '切換對弈模式或電腦難度' : '切換單人練習或雙人對弈';
     $('mode').querySelector('svg').outerHTML = svg(solo ? 'bot' : 'players');
     $('undo').disabled = !total;
     $('pass').disabled = $('resign').disabled = thinking();
@@ -188,8 +190,7 @@
     const sep = '<i>·</i>';
     $('hint').innerHTML = inReview ? info + (last?.captured.length ? sep + '提 ' + last.captured.length + ' 子' : '') :
       ended ? (result.resign ? colors[3-turn] + '認輸' : `黑 ${score.totals[1]} 點${sep}白 ${score.totals[2]} 點（含貼 7.5）`) :
-      score ? (solo ? '點選死子，再確認計分' : '點選雙方同意的死子，再點可取消') + sep + '白貼 7.5 點' :
-      state.passes ? info + sep + '再停一手將進入計分' :
+      state.passes ? info + sep + '再停一手將自動計分' :
       (last ? info + sep + '點棋子看氣' : '點交叉點落子') + sep + '白貼 7.5 點';
   }
 
@@ -218,7 +219,7 @@
     if (!thinking()) return;
     botTimer = setTimeout(() => {
       if ($('modal').open) return;
-      if (thinking()) move(GoBot.choose(live()));
+      if (thinking()) move(GoBot.choose(live(), level));
     }, 680);
   }
   function move(p) {
@@ -237,6 +238,7 @@
     frames.push(attempt.state);
     const last = live().moves.at(-1);
     GoAudio.play(p === null ? 'pass' : 'place', last.color);
+    if (live().phase === 'score') return finish(Go.settle(live()));
     if (last.captured.length) {
       collect(last);
       GoAudio.play('capture', last.color, last.captured.length);
@@ -248,12 +250,7 @@
   function pick(p) {
     if (result || reviewing !== null) return;
     const state = live();
-    if (state.phase === 'score') {
-      if (!state.board[p]) return tell('請點選要標記的棋串');
-      const remove = dead.has(p);
-      for (const stone of Go.group(state.board,p).stones) remove ? dead.delete(stone) : dead.add(stone);
-      render();
-    } else if (state.board[p]) {
+    if (state.board[p]) {
       selected = p === selected ? null : p;
       draw();
       if (selected === null) return tell('');
@@ -290,13 +287,32 @@
     frames = [Go.start()];
     solo = asSolo;
     result = null;
-    dead.clear();
     reviewing = null;
     render();
   }
-  $('mode').onclick = () => dialog('對弈模式', '雙人可在同一台裝置輪流下棋。<br>單人練習由你執黑，入門電腦執白。' +
-    (live().moves.length ? '<br>切換模式會開始新局。' : ''),
-    [['雙人對弈', () => { if (solo) reset(false); }, !solo], ['單人練習', () => { if (!solo) reset(true); }, solo]]);
+  $('mode').onclick = () => {
+    let choice = level;
+    const choices = Object.entries(levels).map(([key, [name]]) =>
+      `<label><input type="radio" name="level" value="${key}" ${choice===key?'checked':''}><span>${name}</span></label>`
+    ).join('');
+    const body = '雙人輪流下棋，單人由你執黑先下。' +
+      `<fieldset class="levels"><legend>單人練習難度</legend>${choices}</fieldset>
+       <div id="levelHint" aria-live="polite">${levels[choice][1]}</div>` +
+      (live().moves.length ? '<small>切換單雙人會開新局，只調難度會保留棋局。</small>' : '');
+    dialog('對弈模式', body, [
+      ['雙人對弈', () => { if (solo) reset(false); }],
+      [solo ? '套用難度' : '單人練習', () => {
+        level = choice;
+        try { localStorage.setItem('go9.level', level); } catch {}
+        if (solo) render();
+        else reset(true);
+      }, true]
+    ]);
+    $('content').querySelector('.levels').onchange = event => {
+      choice = event.target.value;
+      $('levelHint').textContent = levels[choice][1];
+    };
+  };
   $('reset').onclick = () => dialog('開始新局', '目前的棋局與棋譜將會清除。', [['取消'],['開始新局', () => reset(solo), true]]);
   $('again').onclick = () => reset(solo);
   $('pass').onclick = () => { if (canPlay()) move(null); };
@@ -308,17 +324,18 @@
     render();
   };
   $('resume').onclick = () => {
-    dead.clear();
+    result = null;
     frames[frames.length - 1] = Go.resume(live());
     render();
     scheduleBot();
   };
   function breakdown(s) {
     const row = (label,a,b) => `<tr><td>${label}</td><td>${a}</td><td>${b}</td></tr>`;
+    const removed = s.dead.length ? `自動移除 ${s.dead.length} 顆死子（${s.dead.map(Go.coord).join('、')}）。` : '沒有判定為死子的棋串。';
     return `<table><tr><th>項目</th><th>黑棋</th><th>白棋</th></tr>
       ${row('活子',s.stones[1],s.stones[2])}${row('圍地',s.territory[1],s.territory[2])}
       ${row('貼點',0,7.5)}${row('總分',s.totals[1],s.totals[2])}</table>
-      已移除 ${dead.size} 顆死子，${s.neutral} 個中立點不計分。<br>提子數不另計入總分。`;
+      ${removed}<br>${s.neutral} 個中立點不計分，提子不另加分。<br>若有爭議，可查看盤面後繼續對弈。`;
   }
   function finish(outcome) {
     result = outcome;
@@ -332,11 +349,6 @@
       [['查看盤面'],['再來一局', () => reset(solo), true]]);
   }
   $('result').onclick = showResult;
-  $('count').onclick = () => {
-    const s = Go.score(live().board,[...dead]);
-    dialog('確認終局',breakdown(s) + '<p>' + (solo ? '請確認死子標記。' : '請雙方確認死子及分數。') + '</p>',
-      [['返回標記'],[solo ? '確認終局' : '雙方同意', () => finish(s), true]]);
-  };
   $('resign').onclick = () => dialog(colors[live().turn] + '認輸？', '確認後，本局將由' + colors[3 - live().turn] + '獲勝。',
     [['取消'],['確認認輸', () => finish({winner: 3-live().turn, resign:true}), true]]);
 

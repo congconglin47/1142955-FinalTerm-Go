@@ -214,7 +214,6 @@ main {
   border-radius: 8px; transform: rotate(45deg); position: absolute;
 }
 .cross:after { transform: rotate(-45deg) }
-.cell .dead { opacity: .4 }
 .cross { display: grid; place-items: center; position: absolute; inset: 0; pointer-events: none }
 .cell .preview.cross { opacity: 1 }
 .cell .preview.cross.shake { display: grid }
@@ -265,6 +264,15 @@ dialog::backdrop { background: #0011189c; backdrop-filter: blur(4px) }
 dialog h2 { font-size: 26px; letter-spacing: .1em; color: #f8d391; margin: 0 19px 16px }
 #close { position: absolute; top: 9px; right: 9px; width: 44px }
 #content { color: #e4ece7 }
+.levels { display: flex; gap: 6px; padding: 0; margin: 20px 0 10px; border: 0; min-width: 0 }
+.levels legend { color: var(--gold); font-size: 15px; margin: 0 auto 10px }
+.levels label { position: relative; flex: 1; cursor: pointer }
+.levels input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0 }
+.levels span { display: block; color: var(--cream); padding: 10px 0; border: 1px solid #ebd5a663; border-radius: 8px }
+.levels input:checked + span { color: #ffe0a5; background: #ead19422; border-color: var(--gold); font-weight: 700 }
+.levels input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px }
+#levelHint { font-size: 15px; color: #e4ece7 }
+#levelHint + small { display: block; color: #f6d294; margin-top: 13px }
 #options { gap: 12px; margin-top: 24px }
 #options button:not(.primary) { border: 1px solid #edd9ab7a }
 .rules { text-align: left; font-size: 15px; line-height: 1.75; max-height: 54svh; overflow-y: auto; padding-right: 12px; scrollbar-color: #e2c68869 transparent }
@@ -311,6 +319,7 @@ tr:last-child { font-weight: 700; color: var(--gold) }
   .under { padding-top: 26px }
 }
 @media (max-width: 675px) {
+  #finished button { flex-direction: column; min-width: 0; font-size: 13px; gap: 3px; padding: 6px clamp(6px, 2.5vw, 15px) }
   header { padding-inline: 3.5vw }
   h1 { display: grid; grid-template-columns: auto auto; font-size: 21px; line-height: 1.27 }
   h1 img { grid-row: span 2; width: 1.65em; height: 1.65em; margin-right: .34em }
@@ -326,6 +335,7 @@ tr:last-child { font-weight: 700; color: var(--gold) }
   #controls button { flex-direction: column; gap: 3px; font-size: clamp(12px, 3.35vw, 14px); letter-spacing: 0; min-width: 12%; min-height: 54px; padding: 4px 1.1vw }
   #controls .primary { min-width: 17% }
   #mode .chevron { display: none }
+  #controls #mode { font-size: min(3.2vw,14px) }
   #replay button { padding: 0 6px; min-width: 0 }
   #replay .primary { padding-inline: 10px }
   #step { width: 29vw }

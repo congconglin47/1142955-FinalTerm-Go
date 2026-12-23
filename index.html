@@ -54,13 +54,10 @@
         <button data-icon="record" id="record">棋譜</button>
         <button data-icon="reset" id="reset">新局</button>
       </div>
-      <div class="bar" id="scoring" hidden>
-        <button id="resume" data-icon="undo">繼續對弈</button>
-        <button id="count" class="primary" data-icon="check">確認計分</button>
-      </div>
       <div class="bar" id="finished" hidden>
         <button id="result" data-icon="award">對局結果</button>
         <button id="review" data-icon="record">棋譜</button>
+        <button id="resume" data-icon="undo">繼續對弈</button>
         <button id="again" data-icon="reset" class="primary">再來一局</button>
       </div>
       <div class="bar" id="replay" hidden>
@@ -88,11 +85,11 @@
       <p>先移走對方已經沒有氣的整串棋。提子後，自己的棋串仍無氣就是自殺，這手不能下。若能提子取得氣，就可以下。</p>
       <p>落子提取後，不可重現先前任何盤面，所以打劫不能立即回提。紅叉表示禁手，點下會說明原因。</p>
       <h3>停手與死活</h3>
-      <p>雙方連續停一手後，點選雙方同意無法存活的棋串，標為死子。再點一次可取消。雙活的棋都保留，有爭議就繼續對弈。單人練習由你判定死子。</p>
+      <p>雙方連續停一手，系統就會自動判斷死子、計分並顯示勝負。系統會試算逃出、提子和做眼等走法，保留無法確定已死的棋串。複雜劫爭或尚未收官時，判斷可能有誤。可按「查看盤面」再選「繼續對弈」，從原局下完再停手。</p>
       <h3>面積計分</h3>
       <p>移除死子後，每顆活子及每個只由己方圍住的空點各得 1 點。雙方接觸的空區為中立，提子不另加分。本局白棋貼 7.5 點，總分高者勝。認輸則對手直接獲勝。</p>
       <h3>操作</h3>
-      <p>方向鍵選點，Enter 或空白鍵落子。可在下方選單切換單人練習或雙人對弈。棋譜可逐手回放，返回即可接續對局。</p>
+      <p>方向鍵選點，Enter 或空白鍵落子。按下方「雙人對弈」，選擇入門、進階或挑戰，再按「單人練習」。對弈途中可以隨時調整難度。棋譜可逐手回放，返回即可接續對局。</p>
     </div>
   </template>
 </body>
