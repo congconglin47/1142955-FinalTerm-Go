@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071f28">
+  <title>九路圍棋｜1142955+FinalTerm</title>
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="rules.js"></script>
+  <script defer src="bot.js"></script>
+  <script defer src="audio.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <div class="night" aria-hidden="true"></div>
+  <header>
+    <h1><img src="assets/mark.svg" width="46" height="46" alt="">九路圍棋 <small>1142955+FinalTerm</small></h1>
+    <div class="tools">
+      <button id="rules" data-icon="book" aria-label="遊戲規則"><span>遊戲規則</span></button>
+      <i class="divide"></i>
+      <button id="music" data-icon="music" aria-label="背景音樂" aria-pressed="true"></button>
+      <button id="effects" data-icon="volume" aria-label="遊戲音效" aria-pressed="true"></button>
+      <button id="screen" data-icon="screen" title="全螢幕" aria-label="全螢幕"></button>
+    </div>
+  </header>
+  <main>
+    <div id="status" role="status">
+      <div class="turn"><i id="turnStone" class="piece black"></i><b id="turnText"></b><span id="detail"></span></div>
+      <div id="message" hidden></div>
+    </div>
+    <section class="table" aria-label="對局">
+      <div id="black" class="player">
+        <div class="bowl" aria-hidden="true"></div>
+        <div class="info"><h2>黑棋</h2><div class="stat"></div></div>
+      </div>
+      <div id="board" role="group" aria-label="九路棋盤，方向鍵選點，Enter 落子或查看氣">
+        <div id="lines" aria-hidden="true"></div>
+        <div id="cells"></div>
+      </div>
+      <div id="white" class="player">
+        <div class="bowl" aria-hidden="true"></div>
+        <div class="info"><h2>白棋</h2><div class="stat"></div></div>
+      </div>
+    </section>
+    <div class="under">
+      <div class="bar" id="controls">
+        <button data-icon="players" id="mode" title="切換對弈模式"><span>雙人對弈</span><i class="chevron"></i></button>
+        <i class="divide"></i>
+        <button data-icon="undo" id="undo">悔棋</button>
+        <button data-icon="pass" id="pass" class="primary">停一手</button>
+        <button data-icon="flag" id="resign">認輸</button>
+        <i class="divide"></i>
+        <button data-icon="record" id="record">棋譜</button>
+        <button data-icon="reset" id="reset">新局</button>
+      </div>
+      <div class="bar" id="scoring" hidden>
+        <button id="resume" data-icon="undo">繼續對弈</button>
+        <button id="count" class="primary" data-icon="check">確認計分</button>
+      </div>
+      <div class="bar" id="finished" hidden>
+        <button id="result" data-icon="award">對局結果</button>
+        <button id="review" data-icon="record">棋譜</button>
+        <button id="again" data-icon="reset" class="primary">再來一局</button>
+      </div>
+      <div class="bar" id="replay" hidden>
+        <button data-icon="first" id="first" aria-label="回到開局"></button>
+        <button data-icon="prev" id="prev" aria-label="上一手"></button>
+        <input id="step" type="range" min="0" value="0" aria-label="棋譜手數">
+        <button data-icon="next" id="next" aria-label="下一手"></button>
+        <button data-icon="last" id="last" aria-label="到最後一手"></button>
+        <button id="exit" class="primary">返回</button>
+      </div>
+      <div id="hint"></div>
+    </div>
+  </main>
+  <dialog id="modal" aria-labelledby="modalTitle">
+    <button data-icon="x" id="close" aria-label="關閉"></button>
+    <h2 id="modalTitle"></h2>
+    <div id="content"></div>
+    <div id="options"></div>
+  </dialog>
+  <template id="rulesText">
+    <div class="rules">
+      <h3>落子與氣</h3>
+      <p>黑先白後，在 9 × 9 的空交叉點輪流落子。上下左右相連的同色棋子是一串，緊鄰的空點就是「氣」。斜角不算，重複的氣只算一次。點棋子可看整串的氣。</p>
+      <h3>提子與禁手</h3>
+      <p>先移走對方已經沒有氣的整串棋。提子後，自己的棋串仍無氣就是自殺，這手不能下。若能提子取得氣，就可以下。</p>
+      <p>落子提取後，不可重現先前任何盤面，所以打劫不能立即回提。紅叉表示禁手，點下會說明原因。</p>
+      <h3>停手與死活</h3>
+      <p>雙方連續停一手後，點選雙方同意無法存活的棋串，標為死子。再點一次可取消。雙活的棋都保留，有爭議就繼續對弈。單人練習由你判定死子。</p>
+      <h3>面積計分</h3>
+      <p>移除死子後，每顆活子及每個只由己方圍住的空點各得 1 點。雙方接觸的空區為中立，提子不另加分。本局白棋貼 7.5 點，總分高者勝。認輸則對手直接獲勝。</p>
+      <h3>操作</h3>
+      <p>方向鍵選點，Enter 或空白鍵落子。可在下方選單切換單人練習或雙人對弈。棋譜可逐手回放，返回即可接續對局。</p>
+    </div>
+  </template>
+</body>
+</html>
