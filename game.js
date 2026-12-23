@@ -122,7 +122,10 @@
           el.append(element('cross'));
           label += ' 已標死子';
         }
-        if (counting && dead.has(p) && result) stone.remove();
+        if (counting && dead.has(p) && result) {
+          stone.remove();
+          label = Go.coord(p);
+        }
       } else if (canPlay()) {
         const attempt = Go.play(state,p);
         if (attempt.ok) el.append(element('preview piece ' + classes[state.turn]));
